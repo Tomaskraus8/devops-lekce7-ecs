@@ -14,3 +14,5 @@ crash.log
 # Credentials - nikdy do gitu
 *.pem
 .env
+
+tfplan
