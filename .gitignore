@@ -1,0 +1,16 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+crash.log
+
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+
+# Credentials - nikdy do gitu
+*.pem
+.env
