@@ -150,6 +150,7 @@ resource "aws_ecs_task_definition" "lesson7" {
   requires_compatibilities = ["FARGATE"]
   cpu                      = "256"
   memory                   = "512"
+  execution_role_arn       = aws_iam_role.ecs_task_execution.arn
   container_definitions = jsonencode([{
     name  = "web"
     image = "nginx:alpine"
@@ -158,6 +159,19 @@ resource "aws_ecs_task_definition" "lesson7" {
       hostPort      = 80
       protocol      = "tcp"
     }]
+    logConfiguration = {
+      logDriver = "awslogs"
+      options = {
+        awslogs-group         = aws_cloudwatch_log_group.ecs.name
+        awslogs-region        = var.aws_region
+        awslogs-stream-prefix = "ecs"
+      }
+    }
+    command = [
+      "/bin/sh",
+      "-c",
+      "echo '<h1>DevOps Lekce 7 - Tomas Kraus</h1><p>nginx: stranka s vlastnim obsahem</p>' > /usr/share/nginx/html/index.html && nginx -g 'daemon off;'"
+    ]
   }])
 }
 
@@ -165,7 +179,7 @@ resource "aws_ecs_service" "lesson7" {
   name            = "lesson7"
   cluster         = aws_ecs_cluster.lesson7.id
   task_definition = aws_ecs_task_definition.lesson7.arn
-  desired_count   = 1
+  desired_count   = 2
   launch_type     = "FARGATE"
   network_configuration {
     subnets = [
@@ -188,4 +202,29 @@ resource "aws_ecs_service" "lesson7" {
 output "alb_dns_name" {
   description = "Verejna DNS adresa load balanceru"
   value       = aws_lb.main.dns_name
+}
+
+resource "aws_cloudwatch_log_group" "ecs" {
+  name              = "/ecs/lesson7"
+  retention_in_days = 7
+}
+
+resource "aws_iam_role" "ecs_task_execution" {
+  name = "${var.project_name}-ecs-task-execution-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect = "Allow"
+      Principal = {
+        Service = "ecs-tasks.amazonaws.com"
+      }
+      Action = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy_attachment" "ecs_task_execution" {
+  role       = aws_iam_role.ecs_task_execution.name
+  policy_arn = "arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy"
 }
